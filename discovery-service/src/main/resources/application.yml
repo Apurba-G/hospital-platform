@@ -1,0 +1,34 @@
+server:
+  port: 8761
+spring:
+  application:
+    name: discovery-service
+eureka:
+  instance:
+    hostname: localhost
+  client:
+    # Disable self-registration as this node is the central registry server
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/
+  server:
+    # Eviction and cache renewal tuning
+    response-cache-update-interval-ms: 3000
+    eviction-interval-timer-in-ms: 10000
+    enable-self-preservation: true
+    renewal-percent-threshold: 0.85
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,eureka
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha
+logging:
+  config: classpath:logback-spring.xml

@@ -1,0 +1,53 @@
+# src/main/resources/application-prod.yml
+
+spring:
+  datasource:
+    url:      ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle:       5
+
+  jpa:
+    show-sql: false
+
+  # ── Redis (NEW for v3 Fix #2 — Production Shared Revocation Check) ──────
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${AUTH_JWK_SET_URI}
+          issuer-uri:  ${AUTH_ISSUER_URI}
+
+kafka:
+  topics:
+    employee-events:
+      partitions: 6
+      replicas:   3
+
+services:
+  auth:
+    base-url: ${AUTH_SERVICE_BASE_URL}
+
+logging:
+  level:
+    root:              WARN
+    com.hospital.crud: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%X{traceId}] %-5level %logger{36} - %msg%n"
+
+management:
+  endpoint:
+    health:
+      show-details: never

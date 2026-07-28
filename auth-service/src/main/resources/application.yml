@@ -1,0 +1,151 @@
+spring:
+  application:
+    name: auth-service
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/auth_db}
+    username: ${DB_USERNAME:auth_service}
+    password: ${DB_PASSWORD:changeme}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:20}
+      minimum-idle: ${DB_POOL_MIN:5}
+      connection-timeout: 20000
+      idle-timeout: 300000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate   # Flyway owns the schema, Hibernate never mutates it
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc.batch_size: 25
+        order_inserts: true
+        order_updates: true
+        format_sql: false
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 5
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+        delivery.timeout.ms: 30000
+        spring.json.add.type.headers: false   # don't leak internal Java class names into the wire event
+    consumer:
+      group-id: auth-service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      properties:
+        spring.json.trusted.packages: "com.hospital.auth.event.model"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: com.hospital.auth.event.model.InboundEventEnvelope
+        isolation.level: read_committed
+    listener:
+      ack-mode: MANUAL_IMMEDIATE
+
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:1025}
+    username: ${SPRING_MAIL_USERNAME:auth-service@hospital.com}
+    password: ${SPRING_MAIL_PASSWORD:secret}
+    properties:
+      mail.smtp.auth: false
+      mail.smtp.starttls.enable: false
+
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:${EUREKA_SERVER_URL:http://localhost:8761/eureka/}}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+
+server:
+  port: ${SERVER_PORT:8081}
+  error:
+    include-message: never   # GlobalExceptionHandler owns the response shape
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  health:
+    redis:
+      enabled: true
+    kafka:
+      enabled: true
+
+# --- Application-specific config ---
+app:
+  frontend:
+    reset-password-url: ${FRONTEND_RESET_PASSWORD_URL:http://localhost:3000/reset-password}
+  jwt:
+    issuer: hospital-auth-service
+    access-token-ttl-seconds: 900        # 15 min
+    refresh-token-ttl-seconds: 2592000   # 30 days
+    jwks-cache-control: "max-age=300"    # advises resource servers how often to re-poll JWKS
+    key-rotation:
+      grace-period-hours: 168            # 7 days
+
+  security:
+    lockout:
+      max-failed-attempts: 5
+      lockout-duration-minutes: 15
+    rate-limit:
+      login:
+        max-attempts-per-window: 10
+        window-minutes: 15
+    password:
+      history-depth: 5                    # cannot reuse last N passwords
+      reset-token-ttl-minutes: 30
+
+  kafka:
+    topics:
+      user-events: user-events
+      employee-events: employee-events
+
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+
+  bootstrap:
+    admin:
+      username: ${BOOTSTRAP_ADMIN_USERNAME:admin}
+      email: ${BOOTSTRAP_ADMIN_EMAIL:admin@hospital.org}
+      password: ${BOOTSTRAP_ADMIN_PASSWORD:Str0ng!Passw0rd}

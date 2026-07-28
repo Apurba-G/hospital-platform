@@ -1,0 +1,144 @@
+# src/main/resources/application.yml
+
+spring:
+  application:
+    name: crud-service
+
+  # ── DataSource ────────────────────────────────────────────────────────────
+  datasource:
+    url:      ${DB_URL:jdbc:postgresql://localhost:5432/crud_db}
+    username: ${DB_USERNAME:crud_user}
+    password: ${DB_PASSWORD:crud_pass}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name:            CrudHikariPool
+      maximum-pool-size:    10
+      minimum-idle:         2
+      connection-timeout:   20000
+      idle-timeout:         300000
+      max-lifetime:         1200000
+
+  # ── JPA ───────────────────────────────────────────────────────────────────
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect:                  org.hibernate.dialect.PostgreSQLDialect
+        format_sql:               true
+        default_schema:           public
+        jdbc:
+          batch_size:             25
+          order_inserts:          true
+          order_updates:          true
+
+  # ── Flyway ────────────────────────────────────────────────────────────────
+  flyway:
+    enabled:              true
+    locations:            classpath:db/migration
+    baseline-on-migrate:  false
+    validate-on-migrate:  true
+
+  # ── Redis (NEW for v3 Fix #2 — Shared Revocation Denylist Check) ────────
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
+
+  # ── Kafka ─────────────────────────────────────────────────────────────────
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks:                all
+      retries:             3
+      key-serializer:      org.apache.kafka.common.serialization.StringSerializer
+      value-serializer:    org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id:            crud-service-group
+      auto-offset-reset:   earliest
+      enable-auto-commit:  false
+      key-deserializer:    org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer:  org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.hospital.auth.event,com.hospital.crud.event,com.hospital.auth.dto.event,com.hospital.crud.dto.event,*"
+
+  # ── OAuth2 Resource Server (JWT) ──────────────────────────────────────────
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${AUTH_JWK_SET_URI:http://localhost:8081/api/v1/auth/.well-known/jwks.json}
+          issuer-uri:  ${AUTH_ISSUER_URI:http://localhost:8081}
+
+# ── Server ────────────────────────────────────────────────────────────────────
+server:
+  port: ${SERVER_PORT:8082}
+  servlet:
+    context-path: /
+  error:
+    include-message: never
+    include-stacktrace: never
+
+# ── Kafka topic config (read by KafkaTopicConfig) ─────────────────────────────
+kafka:
+  topics:
+    employee-events:
+      partitions: ${KAFKA_EMPLOYEE_EVENTS_PARTITIONS:3}
+      replicas:   ${KAFKA_EMPLOYEE_EVENTS_REPLICAS:1}
+    user-events:
+      partitions: ${KAFKA_USER_EVENTS_PARTITIONS:3}
+      replicas:   ${KAFKA_USER_EVENTS_REPLICAS:1}
+
+# ── Auth-service Feign client ─────────────────────────────────────────────────
+services:
+  auth:
+    base-url: ${AUTH_SERVICE_BASE_URL:http://localhost:8081}
+
+# ── Resilience4j ──────────────────────────────────────────────────────────────
+resilience4j:
+  circuitbreaker:
+    circuitBreakerAspectOrder: 1
+    instances:
+      authService:
+        sliding-window-size:              10
+        failure-rate-threshold:           50
+        wait-duration-in-open-state:      10s
+        permitted-number-of-calls-in-half-open-state: 3
+        register-health-indicator:        true
+  retry:
+    retryAspectOrder: 2
+    instances:
+      authService:
+        max-attempts:        3
+        wait-duration:       500ms
+        retry-exceptions:
+          - feign.FeignException.ServiceUnavailable
+          - java.io.IOException
+
+# ── Actuator ──────────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, circuitbreakers
+  endpoint:
+    health:
+      show-details: when-authorized
+  health:
+    circuitbreakers:
+      enabled: true
+
+# ── Logging ───────────────────────────────────────────────────────────────────
+logging:
+  level:
+    root:                             WARN
+    com.hospital.crud:                INFO
+    org.springframework.security:     WARN
+    org.springframework.kafka:        WARN
+    org.hibernate.SQL:                WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

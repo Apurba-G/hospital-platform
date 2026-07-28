@@ -1,0 +1,19 @@
+# Container Network Profile Settings
+server:
+  port: 8761
+eureka:
+  instance:
+    hostname: discovery-service
+    prefer-ip-address: true
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/
+  server:
+    enable-self-preservation: true
+    eviction-interval-timer-in-ms: 10000
+logging:
+  level:
+    root: INFO
+    com.hospital.discovery: INFO

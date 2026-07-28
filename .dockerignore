@@ -1,0 +1,25 @@
+# ══════════════════════════════════════════════════════════════════════
+# Master Docker Ignore - Hospital Microservices Platform
+# ══════════════════════════════════════════════════════════════════════
+
+# Git Repository
+.git/
+.gitignore
+
+# Maven Build Directories (Forces clean build inside Docker container)
+**/target/
+target/
+
+# IDE Settings
+.idea/
+*.iml
+.vscode/
+
+# Database Data Volumes
+auth_db_data/
+crud_db_data/
+
+# Documentation & Scripts
+*.md
+*.ps1
+*.sh

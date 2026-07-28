@@ -1,0 +1,41 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:auth_db;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database-platform: org.hibernate.dialect.H2Dialect
+  flyway:
+    enabled: false
+  data:
+    redis:
+      repositories:
+        enabled: false
+  cloud:
+    discovery:
+      enabled: false
+  kafka:
+    listener:
+      auto-startup: false
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+app:
+  jwt:
+    secret: test-only-secret-key-not-for-production-use-minimum-256-bits-long-and-secure-for-hmac-sha256
+    access-token-ttl-seconds: 900
+    refresh-token-ttl-seconds: 604800
+  security:
+    lockout:
+      max-failed-attempts: 5
+      lockout-duration-minutes: 15
+
+server:
+  port: 0

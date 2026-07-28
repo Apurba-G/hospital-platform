@@ -1,0 +1,13 @@
+.git
+.gitignore
+.dockerignore
+.mvn
+mvnw
+mvnw.cmd
+target/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+README.md

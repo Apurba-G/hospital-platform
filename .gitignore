@@ -1,0 +1,37 @@
+# ══════════════════════════════════════════════════════════════════════
+# Master Git Ignore - Hospital Microservices Platform
+# ══════════════════════════════════════════════════════════════════════
+
+# Maven Build Directories & Compiled Artifacts
+target/
+**/target/
+*.jar
+*.war
+*.ear
+*.class
+
+# Environment & Secret Files (NEVER COMMIT TO GITHUB)
+.env
+*.env
+*.pem
+*.key
+
+# IDE Settings & Metadata
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+
+# Local Database Volumes & Data Folders
+auth_db_data/
+crud_db_data/
+
+# OS Clutter
+.DS_Store
+Thumbs.db
+
+# Log Files
+*.log
+logs/

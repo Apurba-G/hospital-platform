@@ -1,0 +1,13 @@
+# Local Single-Node Development Profile Settings
+eureka:
+  server:
+    # Disable self-preservation in dev to immediately evict stopped/restarted microservices
+    enable-self-preservation: false
+    eviction-interval-timer-in-ms: 5000
+    response-cache-update-interval-ms: 1000
+logging:
+  level:
+    root: INFO
+    com.hospital.discovery: DEBUG
+    com.netflix.eureka: INFO
+    com.netflix.discovery: INFO
